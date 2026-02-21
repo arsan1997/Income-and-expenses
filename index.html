@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinTrack — Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <button class="hamburger" id="hamburger" aria-label="Toggle menu">☰</button>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-shell">
+    <!-- ─── SIDEBAR ─── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__logo">
+        <div class="logo-icon">💰</div>
+        <div class="logo-text">Fin<span>Track</span></div>
+      </div>
+      <nav class="sidebar__nav">
+        <a href="index.html" class="nav__link nav__link--active">
+          <span class="nav__icon">📊</span>
+          <span data-i18n="navDashboard">Dashboard</span>
+        </a>
+        <a href="add.html" class="nav__link">
+          <span class="nav__icon">➕</span>
+          <span data-i18n="navAdd">Add Expense</span>
+        </a>
+        <a href="history.html" class="nav__link">
+          <span class="nav__icon">📋</span>
+          <span data-i18n="navHistory">History</span>
+        </a>
+      </nav>
+      <div class="sidebar__footer">
+        <!-- Sheet status -->
+        <div class="sheet-status-row">
+          <div class="status-dot" id="sheetStatusDot" title="Local mode"></div>
+          <span id="sheetStatusLabel" style="font-size:0.75rem;color:var(--text-muted);">Local mode</span>
+        </div>
+        <!-- Controls row -->
+        <div class="sidebar__footer-row">
+          <button class="lang-toggle" id="langToggle">
+            <span>🌐</span> <span id="langText">TH</span>
+          </button>
+          <button class="icon-btn" id="themeToggle" title="Toggle theme">☀️</button>
+          <button class="icon-btn" id="settingsBtn" title="Settings">⚙️</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ─── MAIN ─── -->
+    <main class="main-content">
+      <div class="page-header">
+        <h1 data-i18n="navDashboard">Dashboard</h1>
+        <p class="subtitle" id="headerDate"></p>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stat-grid">
+        <div class="stat-card stat-card--budget">
+          <span class="stat-card__icon">💼</span>
+          <div class="stat-card__label" data-i18n="totalBudget">Total Budget</div>
+          <div class="stat-card__value text-accent" id="statBudget">฿0</div>
+        </div>
+        <div class="stat-card stat-card--spent">
+          <span class="stat-card__icon">💸</span>
+          <div class="stat-card__label" data-i18n="totalSpent">Total Spent</div>
+          <div class="stat-card__value text-danger" id="statSpent">฿0</div>
+        </div>
+        <div class="stat-card stat-card--rem">
+          <span class="stat-card__icon">💵</span>
+          <div class="stat-card__label" data-i18n="remaining">Remaining</div>
+          <div class="stat-card__value" id="statRemaining">฿0</div>
+        </div>
+        <div class="stat-card" id="overBudgetCard" style="display:none; border-color: var(--danger); background: rgba(255, 107, 107, 0.05);">
+        <span class="stat-card__icon">⚠️</span>
+        <div class="stat-card__label" style="color: var(--danger);" data-i18n="overBudgetTitle">เกินงบ (Over Budget)</div>
+        <div class="stat-card__value text-danger" id="statOverBudget">฿0</div>
+        </div>
+      </div>
+
+      <!-- Budget progress + set budget -->
+      <div class="card mt-24">
+        <div class="flex justify-between items-center">
+          <div class="card__label" data-i18n="budgetUsage">Budget Usage</div>
+          <span id="overBudgetBadge" class="text-danger font-bold" style="display:none;" data-i18n="overBudget">Over Budget!</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span id="progressPct">0%</span>
+            <span id="progressDetail"></span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--border); margin-top:20px; padding-top:20px;">
+          <div class="card__label" data-i18n="setMonthlyBudget">Set Monthly Budget</div>
+          <div class="budget-form">
+            <input type="number" class="form-control" id="budgetInput"
+              data-i18n-placeholder="budgetPlaceholder" placeholder="Enter amount (THB)" min="0" />
+            <button class="btn btn--primary" id="saveBudgetBtn">
+              <span data-i18n="saveBudget">Save Budget</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title" data-i18n="spendingByCategory">Spending by Category</div>
+          <canvas id="pieChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title" data-i18n="dailyTrend">Daily Spending Trend</div>
+          <canvas id="lineChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent expenses -->
+      <div class="card mt-24">
+        <div class="flex justify-between items-center" style="margin-bottom:16px;">
+          <div class="card__label" data-i18n="recentExpenses">Recent Expenses</div>
+          <a href="history.html" class="btn btn--ghost btn--sm" data-i18n="navHistory">History</a>
+        </div>
+        <div id="recentExpenses"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Slip modal -->
+  <div class="modal-overlay" id="slipModal">
+    <div class="modal">
+      <div class="flex justify-between items-center">
+        <strong>Slip</strong>
+        <button class="btn btn--ghost btn--sm" id="closeModal">✕</button>
+      </div>
+      <img id="modalSlipImg" src="" alt="slip" />
+    </div>
+  </div>
+
+  <script src="lang.js"></script>
+  <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    // ─── INIT ─────────────────────────────────────────────────────
+    initTheme();
+
+    function updateSheetLabel() {
+      const label = document.getElementById("sheetStatusLabel");
+      if (!label) return;
+      label.textContent = isSheetConfigured() ? "Sheet linked" : "Local mode";
+    }
+
+    async function initDashboard() {
+      applyTranslations();
+
+      const now = new Date();
+      document.getElementById("headerDate").textContent =
+        now.toLocaleDateString(getLang() === "th" ? "th-TH" : "en-US", {
+          weekday:"long", year:"numeric", month:"long", day:"numeric"
+        });
+
+      // Load from sheet if configured
+      if (isSheetConfigured()) {
+        try { await loadExpensesFromSheet(); } catch {}
+      }
+
+      const budget = getBudget();
+      const spent  = getTotalSpent();
+      
+      // --- Logic คำนวณใหม่ที่คุณ San ต้องการ ---
+      const diff = budget - spent;
+      const remaining = diff > 0 ? diff : 0; // ถ้าเหลือโชว์ยอดจริง ถ้าติดลบโชว์ 0
+      const overBudget = diff < 0 ? Math.abs(diff) : 0; // ยอดที่ใช้เกินมา
+
+      // แสดงผลยอดงบประมาณและยอดใช้จ่าย
+      document.getElementById("statBudget").textContent    = "฿" + formatCurrency(budget);
+      document.getElementById("statSpent").textContent     = "฿" + formatCurrency(spent);
+      
+      // แสดงผลยอดคงเหลือ
+      const remEl = document.getElementById("statRemaining");
+      remEl.textContent = "฿" + formatCurrency(remaining);
+      remEl.className   = "stat-card__value " + (remaining > 0 ? "text-success" : "text-muted");
+
+      // จัดการ Card "เกินงบ"
+      const overCard = document.getElementById("overBudgetCard");
+      const overVal  = document.getElementById("statOverBudget");
+      if (overBudget > 0) {
+        overCard.style.display = "block";
+        overVal.textContent = "฿" + formatCurrency(overBudget);
+      } else {
+        overCard.style.display = "none";
+      }
+
+      // ปรับ Progress Bar
+      const pct    = budget > 0 ? Math.min((spent/budget)*100, 100) : 0;
+      const isOver = diff < 0;
+      const fill   = document.getElementById("progressFill");
+      
+      document.getElementById("progressPct").textContent    = Math.round((spent/budget)*100 || 0) + "%";
+      document.getElementById("progressDetail").textContent = "฿" + formatCurrency(spent) + " / ฿" + formatCurrency(budget);
+
+      fill.style.width = pct + "%";
+      fill.className   = "progress-fill" + (isOver ? " progress-fill--danger" : "");
+      document.getElementById("overBudgetBadge").style.display = isOver ? "" : "none";
+      document.getElementById("budgetInput").value = budget || "";
+
+      updateSheetLabel();
+      renderRecentExpenses();
+      renderPieChart("pieChart");
+      renderLineChart("lineChart");
+    }
+    function renderRecentExpenses() {
+      const container = document.getElementById("recentExpenses");
+      const expenses  = getExpenses().slice(0, 5);
+      if (!expenses.length) {
+        container.innerHTML = `<div class="empty-state"><span class="empty-icon">🧾</span><p>${t("noExpenses")}</p></div>`;
+        return;
+      }
+      const catIcon = { food:"🍜", travel:"🚗", shopping:"🛍️", bills:"🧾", other:"📌" };
+      container.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>${t("colName")}</th><th>${t("colCategory")}</th>
+              <th>${t("colAmount")}</th><th>${t("colDate")}</th><th></th>
+            </tr></thead>
+            <tbody>
+              ${expenses.map(e=>`
+                <tr>
+                  <td>${escHtml(e.name)}</td>
+                  <td><span class="badge badge--${e.category}">${catIcon[e.category]||"📌"} ${tCat(e.category)}</span></td>
+                  <td class="amount-cell">฿${formatCurrency(e.amount)}</td>
+                  <td class="text-muted">${formatDate(e.date)}</td>
+                  <td>
+                    ${e.slip?`<button class="btn btn--ghost btn--sm" onclick="openSlip('${e.id}')">${t("viewSlip")}</button>`:""}
+                    <button class="btn btn--danger" onclick="delExpense('${e.id}')">${t("delete")}</button>
+                  </td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function delExpense(id) {
+      if (confirm(t("deleteConfirm"))) { deleteExpense(id); initDashboard(); }
+    }
+
+    function openSlip(id) {
+      const exp = getExpenses().find(e => e.id === id);
+      if (exp?.slip) { document.getElementById("modalSlipImg").src = exp.slip; document.getElementById("slipModal").classList.add("open"); }
+    }
+
+    function escHtml(str) {
+      return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    document.getElementById("saveBudgetBtn").addEventListener("click", () => {
+      const val = parseFloat(document.getElementById("budgetInput").value);
+      if (isNaN(val) || val < 0) return;
+      saveBudget(val);
+      showToast(t("budgetSaved"), "success");
+      initDashboard();
+    });
+
+    document.getElementById("closeModal").addEventListener("click", () => document.getElementById("slipModal").classList.remove("open"));
+    document.getElementById("slipModal").addEventListener("click", e => { if(e.target===e.currentTarget) e.currentTarget.classList.remove("open"); });
+
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("sidebarOverlay");
+    document.getElementById("hamburger").addEventListener("click", () => { sidebar.classList.toggle("open"); overlay.classList.toggle("open"); });
+    overlay.addEventListener("click", () => { sidebar.classList.remove("open"); overlay.classList.remove("open"); });
+
+    function onLangChange() { initDashboard(); }
+    function onSettingsSaved() { updateSheetLabel(); initDashboard(); }
+
+    setupLangToggle();
+    setupThemeToggle();
+    injectSharedUI();
+    initDashboard();
+  </script>
+</body>
+</html>

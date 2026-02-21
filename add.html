@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinTrack — Add Expense</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <button class="hamburger" id="hamburger" aria-label="Toggle menu">☰</button>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-shell">
+    <!-- ─── SIDEBAR ─── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__logo">
+        <div class="logo-icon">💰</div>
+        <div class="logo-text">Fin<span>Track</span></div>
+      </div>
+      <nav class="sidebar__nav">
+        <a href="index.html" class="nav__link">
+          <span class="nav__icon">📊</span>
+          <span data-i18n="navDashboard">Dashboard</span>
+        </a>
+        <a href="add.html" class="nav__link nav__link--active">
+          <span class="nav__icon">➕</span>
+          <span data-i18n="navAdd">Add Expense</span>
+        </a>
+        <a href="history.html" class="nav__link">
+          <span class="nav__icon">📋</span>
+          <span data-i18n="navHistory">History</span>
+        </a>
+      </nav>
+      <div class="sidebar__footer">
+        <div class="sheet-status-row">
+          <div class="status-dot" id="sheetStatusDot" title="Local mode"></div>
+          <span id="sheetStatusLabel" style="font-size:0.75rem;color:var(--text-muted);">Local mode</span>
+        </div>
+        <div class="sidebar__footer-row">
+          <button class="lang-toggle" id="langToggle">
+            <span>🌐</span> <span id="langText">TH</span>
+          </button>
+          <button class="icon-btn" id="themeToggle" title="Toggle theme">☀️</button>
+          <button class="icon-btn" id="settingsBtn" title="Settings">⚙️</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ─── MAIN ─── -->
+    <main class="main-content">
+      <div class="page-header">
+        <h1 data-i18n="addExpense">Add Expense</h1>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:20px;" id="formGrid">
+
+        <!-- LEFT: Expense Form -->
+        <div class="card">
+          <form id="expenseForm" novalidate>
+            <div class="form-group">
+              <label class="form-label" data-i18n="expenseName">Expense Name</label>
+              <input type="text" id="expName" class="form-control"
+                data-i18n-placeholder="expenseNamePlaceholder" placeholder="e.g. Lunch at MBK" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="category">Category</label>
+              <select id="expCategory" class="form-control" required>
+                <option value="food"     data-i18n="catFood">Food &amp; Drinks</option>
+                <option value="travel"   data-i18n="catTravel">Travel</option>
+                <option value="shopping" data-i18n="catShopping">Shopping</option>
+                <option value="bills"    data-i18n="catBills">Bills &amp; Utilities</option>
+                <option value="other"    data-i18n="catOther">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="amount">Amount (THB)</label>
+              <input type="number" id="expAmount" class="form-control" required min="0" step="0.01"
+                data-i18n-placeholder="amountPlaceholder" placeholder="0.00" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="date">Date</label>
+              <input type="date" id="expDate" class="form-control" required />
+            </div>
+            <button type="submit" class="btn btn--primary btn--full">
+              <span>💾</span>
+              <span data-i18n="saveExpense">Save Expense</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- RIGHT: Slip Upload + OCR -->
+        <div>
+          <div class="card">
+            <div class="card__label" data-i18n="uploadSlip">Upload Receipt / Slip</div>
+            <div class="upload-zone" id="uploadZone">
+              <input type="file" id="slipFile" accept="image/*" />
+              <span class="upload-icon">🧾</span>
+              <div class="upload-hint" data-i18n="uploadHint">Drag &amp; drop or click to upload</div>
+            </div>
+            <div class="slip-preview" id="slipPreview">
+              <img id="slipImg" src="" alt="Slip preview" />
+            </div>
+            <div id="ocrSection" style="display:none; margin-top:16px;">
+              <!-- <button class="btn btn--ghost btn--full" id="ocrBtn">
+                🔍 <span data-i18n="ocrScan" id="ocrBtnText">Scan with OCR</span>
+              </button> -->
+              <div class="ocr-box" id="ocrBox">
+                <div id="ocrStatus"></div>
+                <div class="ocr-progress"><div class="ocr-progress-fill" id="ocrProgress"></div></div>
+              </div>
+              <div class="ocr-box" id="ocrResultBox">
+                <div id="ocrResultText"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick stats -->
+          <div class="card mt-16">
+            <div class="card__label" style="margin-bottom:12px;">This Month</div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              <span class="text-muted" data-i18n="totalSpent">Total Spent</span>
+              <span class="font-bold text-danger" id="quickSpent">฿0</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span class="text-muted" data-i18n="remaining">Remaining</span>
+              <span class="font-bold" id="quickRem">฿0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="lang.js"></script>
+  <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script>
+    initTheme();
+    let slipBase64 = null;
+
+    function updateSheetLabel() {
+      const label = document.getElementById("sheetStatusLabel");
+      if (label) label.textContent = isSheetConfigured() ? "Sheet linked" : "Local mode";
+    }
+
+    function initAddPage() {
+      applyTranslations();
+      document.querySelectorAll("select option[data-i18n]").forEach(opt => { opt.textContent = t(opt.getAttribute("data-i18n")); });
+      document.getElementById("expDate").value = new Date().toISOString().split("T")[0];
+
+      const budget = getBudget();
+      const spent  = getTotalSpent();
+      document.getElementById("quickSpent").textContent = "฿" + formatCurrency(spent);
+      const rem = budget - spent;
+      const remEl = document.getElementById("quickRem");
+      remEl.textContent = "฿" + formatCurrency(Math.abs(rem));
+      remEl.className   = "font-bold " + (rem < 0 ? "text-danger" : "text-accent");
+
+      const grid = document.getElementById("formGrid");
+      if (window.innerWidth < 768) grid.style.gridTemplateColumns = "1fr";
+
+      updateSheetLabel();
+    }
+
+    // File upload
+    const slipFileInput = document.getElementById("slipFile");
+    const uploadZone    = document.getElementById("uploadZone");
+
+    slipFileInput.addEventListener("change", async (e) => { const file = e.target.files[0]; if (file) await handleFile(file); });
+    uploadZone.addEventListener("dragover",  (e) => { e.preventDefault(); uploadZone.classList.add("drag-over"); });
+    uploadZone.addEventListener("dragleave", () => uploadZone.classList.remove("drag-over"));
+    uploadZone.addEventListener("drop", async (e) => {
+      e.preventDefault(); uploadZone.classList.remove("drag-over");
+      const file = e.dataTransfer.files[0];
+      if (file?.type.startsWith("image/")) await handleFile(file);
+    });
+
+    async function handleFile(file) {
+      slipBase64 = await fileToBase64(file);
+      document.getElementById("slipImg").src = slipBase64;
+      document.getElementById("slipPreview").style.display = "block";
+      document.getElementById("ocrSection").style.display  = "block";
+      runAutoOCR();
+    }
+
+    // OCR
+    async function runAutoOCR() {
+      if (!slipBase64) return;
+      
+      const ocrBox     = document.getElementById("ocrBox");
+      const resultBox  = document.getElementById("ocrResultBox");
+      const ocrStatus  = document.getElementById("ocrStatus");
+      const ocrBtnText = document.getElementById("ocrBtnText");
+      const progress   = document.getElementById("ocrProgress");
+
+      // แสดงสถานะการทำงาน
+      ocrBox.classList.add("visible");
+      resultBox.classList.remove("visible");
+      if (ocrBtnText) ocrBtnText.textContent = t("ocrScanning");
+      progress.style.width   = "0%";
+      ocrStatus.textContent  = "กำลังสแกนสลิปอัตโนมัติ...";
+
+      try {
+        const text   = await runOCR(slipBase64);
+        const amount = extractAmount(text);
+        
+        resultBox.classList.add("visible");
+        if (amount) {
+          // กรอกจำนวนเงินให้อัตโนมัติ
+          document.getElementById("expAmount").value = amount; 
+          document.getElementById("ocrResultText").innerHTML =
+            `✅ ตรวจพบยอดเงิน: <strong style="color:var(--accent)">฿${formatCurrency(amount)}</strong>`;
+          showToast("ตรวจพบยอดเงินอัตโนมัติ: ฿" + formatCurrency(amount), "success");
+        } else {
+          document.getElementById("ocrResultText").textContent = "⚠️ ไม่พบตัวเลขยอดเงิน กรุณากรอกเอง";
+        }
+      } catch (err) {
+        document.getElementById("ocrResultText").textContent = "❌ สแกนล้มเหลว: " + err.message;
+        resultBox.classList.add("visible");
+      } finally {
+        if (ocrBtnText) ocrBtnText.textContent = t("ocrScan");
+        ocrBox.classList.remove("visible");
+      }
+  }
+    // document.getElementById("ocrBtn").addEventListener("click", async () => {
+    //   if (!slipBase64) return;
+    //   const ocrBox     = document.getElementById("ocrBox");
+    //   const resultBox  = document.getElementById("ocrResultBox");
+    //   const ocrStatus  = document.getElementById("ocrStatus");
+    //   const ocrBtnText = document.getElementById("ocrBtnText");
+    //   const progress   = document.getElementById("ocrProgress");
+
+    //   ocrBox.classList.add("visible");
+    //   resultBox.classList.remove("visible");
+    //   ocrBtnText.textContent = t("ocrScanning");
+    //   progress.style.width   = "0%";
+    //   ocrStatus.textContent  = "Starting OCR…";
+
+    //   try {
+    //     const text   = await runOCR(slipBase64);
+    //     const amount = extractAmount(text);
+    //     resultBox.classList.add("visible");
+    //     if (amount) {
+    //       document.getElementById("expAmount").value = amount;
+    //       document.getElementById("ocrResultText").innerHTML =
+    //         `✅ ${t("ocrAmountFound")}: <strong style="color:var(--accent)">฿${formatCurrency(amount)}</strong>`;
+    //       showToast(t("ocrAmountFound") + ": ฿" + formatCurrency(amount), "success");
+    //     } else {
+    //       document.getElementById("ocrResultText").textContent = "⚠️ " + t("ocrNoAmount");
+    //     }
+    //   } catch (err) {
+    //     document.getElementById("ocrResultText").textContent = "❌ OCR failed: " + err.message;
+    //     resultBox.classList.add("visible");
+    //   }
+    //   ocrBtnText.textContent = t("ocrScan");
+    //   ocrBox.classList.remove("visible");
+    // });
+
+    // Form submit
+    document.getElementById("expenseForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name     = document.getElementById("expName").value.trim();
+      const category = document.getElementById("expCategory").value;
+      const amount   = parseFloat(document.getElementById("expAmount").value);
+      const date     = document.getElementById("expDate").value;
+
+      if (!category || isNaN(amount) || amount <= 0 || !date) { showToast(t("fillRequired"), "error"); return; }
+
+      const expense = { name, category, amount, date };
+      if (slipBase64) expense.slip = slipBase64;
+
+      const btn = e.target.querySelector('[type="submit"]');
+      btn.disabled = true;
+      const originalContent = btn.innerHTML;
+      btn.innerHTML = `<span>⏳</span><span>${getLang() === 'th' ? 'กำลังบันทึก...' : 'Saving...'}</span>`;
+      // btn.textContent = "Saving…";
+
+      // await addExpense(expense);
+      // showToast(t("expenseSaved"), "success");
+
+      // e.target.reset();
+      // document.getElementById("expDate").value = new Date().toISOString().split("T")[0];
+      // document.getElementById("slipPreview").style.display = "none";
+      // document.getElementById("ocrSection").style.display  = "none";
+      // slipBase64 = null;
+
+      // btn.disabled = false;
+      // btn.innerHTML = `<span>💾</span><span>${t("saveExpense")}</span>`;
+      // initAddPage();
+        try {
+      // 2. ส่งข้อมูลไปบันทึก (ทั้ง Local และ Google Sheets)
+      await addExpense(expense);
+      showToast(t("expenseSaved"), "success");
+
+      // 3. ล้างค่าในฟอร์มหลังจากบันทึกสำเร็จ
+      e.target.reset();
+      document.getElementById("expDate").value = new Date().toISOString().split("T")[0];
+      document.getElementById("slipPreview").style.display = "none";
+      document.getElementById("ocrSection").style.display  = "none";
+      slipBase64 = null;
+
+    } catch (err) {
+      // กรณีเกิดข้อผิดพลาด
+      showToast("❌ Error: " + err.message, "error");
+    } finally {
+      // 4. คืนค่าปุ่มให้กลับมาใช้งานได้ปกติ ไม่ว่าจะบันทึกสำเร็จหรือไม่
+      btn.disabled = false;
+      btn.innerHTML = originalContent;
+    }
+    
+    initAddPage(); // อัปเดตตัวเลขสถิติหน้าหน้าแอป
+      
+  });
+
+    // Mobile sidebar
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("sidebarOverlay");
+    document.getElementById("hamburger").addEventListener("click", () => { sidebar.classList.toggle("open"); overlay.classList.toggle("open"); });
+    overlay.addEventListener("click", () => { sidebar.classList.remove("open"); overlay.classList.remove("open"); });
+
+    function onLangChange()    { initAddPage(); }
+    function onSettingsSaved() { updateSheetLabel(); }
+
+    setupLangToggle();
+    setupThemeToggle();
+    injectSharedUI();
+    initAddPage();
+  </script>
+</body>
+</html>

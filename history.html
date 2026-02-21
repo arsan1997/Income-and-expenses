@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinTrack — History</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <button class="hamburger" id="hamburger" aria-label="Toggle menu">☰</button>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-shell">
+    <!-- ─── SIDEBAR ─── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__logo">
+        <div class="logo-icon">💰</div>
+        <div class="logo-text">Fin<span>Track</span></div>
+      </div>
+      <nav class="sidebar__nav">
+        <a href="index.html" class="nav__link">
+          <span class="nav__icon">📊</span>
+          <span data-i18n="navDashboard">Dashboard</span>
+        </a>
+        <a href="add.html" class="nav__link">
+          <span class="nav__icon">➕</span>
+          <span data-i18n="navAdd">Add Expense</span>
+        </a>
+        <a href="history.html" class="nav__link nav__link--active">
+          <span class="nav__icon">📋</span>
+          <span data-i18n="navHistory">History</span>
+        </a>
+      </nav>
+      <div class="sidebar__footer">
+        <div class="sheet-status-row">
+          <div class="status-dot" id="sheetStatusDot" title="Local mode"></div>
+          <span id="sheetStatusLabel" style="font-size:0.75rem;color:var(--text-muted);">Local mode</span>
+        </div>
+        <div class="sidebar__footer-row">
+          <button class="lang-toggle" id="langToggle">
+            <span>🌐</span> <span id="langText">TH</span>
+          </button>
+          <button class="icon-btn" id="themeToggle" title="Toggle theme">☀️</button>
+          <button class="icon-btn" id="settingsBtn" title="Settings">⚙️</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ─── MAIN ─── -->
+    <main class="main-content">
+      <div class="page-header">
+        <div class="flex justify-between items-center" style="flex-wrap:wrap; gap:12px;">
+          <h1 data-i18n="expenseHistory">Expense History</h1>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn--ghost" id="syncBtn" title="Sync from Sheet">🔄 Sync</button>
+            <button class="btn btn--ghost" id="exportBtn">
+              📥 <span data-i18n="exportCSV">Export CSV</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary bar -->
+      <div class="card" id="summaryCard" style="margin-bottom:20px; display:flex; gap:32px; flex-wrap:wrap;">
+        <div>
+          <div class="card__label" data-i18n="totalExpenses">Total</div>
+          <div class="card__value card__value--danger" id="summaryTotal">฿0</div>
+        </div>
+        <div>
+          <div class="card__label" data-i18n="totalBudget">Total Budget</div>
+          <div class="card__value card__value--accent" id="summaryBudget">฿0</div>
+        </div>
+        <div>
+          <div class="card__label" data-i18n="remaining">Remaining</div>
+          <div class="card__value" id="summaryRem">฿0</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <input type="text" class="form-control" id="searchInput"
+          data-i18n-placeholder="searchExpenses" placeholder="Search expenses…" />
+        <select class="form-control" id="catFilter" style="max-width:200px;">
+          <option value="" data-i18n="allCategories">All Categories</option>
+          <option value="food"     data-i18n="catFood">Food &amp; Drinks</option>
+          <option value="travel"   data-i18n="catTravel">Travel</option>
+          <option value="shopping" data-i18n="catShopping">Shopping</option>
+          <option value="bills"    data-i18n="catBills">Bills &amp; Utilities</option>
+          <option value="other"    data-i18n="catOther">Other</option>
+        </select>
+        <a href="add.html" class="btn btn--primary">
+          ➕ <span data-i18n="navAdd">Add Expense</span>
+        </a>
+      </div>
+
+      <!-- Table -->
+      <div class="card" style="padding:0; overflow:hidden;">
+        <div id="historyTable"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Slip modal -->
+  <div class="modal-overlay" id="slipModal">
+    <div class="modal">
+      <div class="flex justify-between items-center">
+        <strong>Slip</strong>
+        <button class="btn btn--ghost btn--sm" id="closeModal">✕</button>
+      </div>
+      <img id="modalSlipImg" src="" alt="slip" />
+    </div>
+  </div>
+
+  <script src="lang.js"></script>
+  <script src="app.js"></script>
+  <script>
+    initTheme();
+    const catIcon = { food:"🍜", travel:"🚗", shopping:"🛍️", bills:"🧾", other:"📌" };
+
+    function escHtml(str) {
+      return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    function updateSheetLabel() {
+      const label = document.getElementById("sheetStatusLabel");
+      if (label) label.textContent = isSheetConfigured() ? "Sheet linked" : "Local mode";
+    }
+
+    function renderHistory() {
+      applyTranslations();
+      document.querySelectorAll("select option[data-i18n]").forEach(opt => { opt.textContent = t(opt.getAttribute("data-i18n")); });
+
+      const search = (document.getElementById("searchInput").value || "").toLowerCase();
+      const catFil = document.getElementById("catFilter").value;
+
+      let expenses = getExpenses();
+      if (catFil) expenses = expenses.filter(e => e.category === catFil);
+      if (search)  expenses = expenses.filter(e =>
+        (e.name||"").toLowerCase().includes(search) || tCat(e.category).toLowerCase().includes(search)
+      );
+
+      const budget = getBudget();
+      const spent  = getTotalSpent();
+      const rem    = budget - spent;
+      document.getElementById("summaryTotal").textContent  = "฿" + formatCurrency(spent);
+      document.getElementById("summaryBudget").textContent = "฿" + formatCurrency(budget);
+      const remEl = document.getElementById("summaryRem");
+      remEl.textContent = "฿" + formatCurrency(Math.abs(rem));
+      remEl.className   = "card__value " + (rem < 0 ? "card__value--danger" : "card__value--success");
+
+      const container = document.getElementById("historyTable");
+
+      if (!expenses.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <span class="empty-icon">🧾</span>
+            <p>${t(search || catFil ? "noResults" : "noExpenses")}</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="table-wrap" style="border:none;border-radius:0;">
+          <table>
+            <thead><tr>
+              <th>${t("colName")}</th><th>${t("colCategory")}</th>
+              <th>${t("colAmount")}</th><th>${t("colDate")}</th>
+              <th>${t("colSlip")}</th><th>${t("colAction")}</th>
+            </tr></thead>
+            <tbody>
+              ${expenses.map(e=>`
+                <tr>
+                  <td>${escHtml(e.name)}</td>
+                  <td><span class="badge badge--${e.category}">${catIcon[e.category]||"📌"} ${tCat(e.category)}</span></td>
+                  <td class="amount-cell">฿${formatCurrency(e.amount)}</td>
+                  <td class="text-muted">${formatDate(e.date)}</td>
+                  <td>${e.slip?`<button class="btn btn--ghost btn--sm" onclick="openSlip('${e.id}')">👁 ${t("viewSlip")}</button>`:`<span class="text-muted">—</span>`}</td>
+                  <td><button class="btn btn--danger" onclick="delExpense('${e.id}')">🗑 ${t("delete")}</button></td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div style="padding:14px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px;">
+          <span class="text-muted">${t("totalExpenses")}:</span>
+          <strong class="text-danger">฿${formatCurrency(expenses.reduce((s,e)=>s+parseFloat(e.amount||0),0))}</strong>
+          <span class="text-muted">(${expenses.length} ${getLang()==="th"?"รายการ":"items"})</span>
+        </div>`;
+    }
+
+    async function delExpense(id) {
+      if (confirm(t("deleteConfirm"))) {
+        await deleteExpense(id);
+        renderHistory();
+      }
+    }
+
+    function openSlip(id) {
+      const exp = getExpenses().find(e => e.id === id);
+      if (exp?.slip) { document.getElementById("modalSlipImg").src = exp.slip; document.getElementById("slipModal").classList.add("open"); }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderHistory);
+    document.getElementById("catFilter").addEventListener("change", renderHistory);
+    document.getElementById("exportBtn").addEventListener("click", exportCSV);
+
+    document.getElementById("syncBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("syncBtn");
+      btn.textContent = "🔄 Syncing…";
+      btn.disabled = true;
+      try {
+        await loadExpensesFromSheet();
+        renderHistory();
+        showToast("✅ Synced from Google Sheet", "success");
+      } catch {
+        showToast("⚠️ Sync failed — check settings", "error");
+      }
+      btn.textContent = "🔄 Sync";
+      btn.disabled = false;
+    });
+
+    document.getElementById("closeModal").addEventListener("click", () => document.getElementById("slipModal").classList.remove("open"));
+    document.getElementById("slipModal").addEventListener("click", e => { if(e.target===e.currentTarget) e.currentTarget.classList.remove("open"); });
+
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("sidebarOverlay");
+    document.getElementById("hamburger").addEventListener("click", () => { sidebar.classList.toggle("open"); overlay.classList.toggle("open"); });
+    overlay.addEventListener("click", () => { sidebar.classList.remove("open"); overlay.classList.remove("open"); });
+
+    async function onLangChange()    { renderHistory(); }
+    function onSettingsSaved()       { updateSheetLabel(); }
+
+    setupLangToggle();
+    setupThemeToggle();
+    injectSharedUI();
+    updateSheetLabel();
+    renderHistory();
+  </script>
+</body>
+</html>
